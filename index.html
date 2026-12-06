@@ -383,6 +383,11 @@
           <input id="spontaneousToggle" type="checkbox" checked class="accent-[#06c755] w-4 h-4" />
         </div>
 
+        <div class="flex items-center justify-between pt-1">
+          <span class="text-xs text-gray-300">写真をAIでその場で生成<span class="block text-[10px] text-gray-500">失敗時は用意済みの写真を送信。APIの利用料がかかります</span></span>
+          <input id="photoGenToggle" type="checkbox" checked class="accent-[#06c755] w-4 h-4" />
+        </div>
+
         <div class="space-y-2 pt-2 border-t border-white/10">
           <label class="text-xs font-medium text-gray-400 block">AIエンジン設定</label>
           <select id="aiProviderSelect" class="w-full px-3 py-2 rounded-xl text-xs bg-black/40 border border-white/15 outline-none text-white">
@@ -473,9 +478,11 @@
   - 相手「ごめん寝てた」→ 凛「よかった…ずっと既読つかないから、何かあったのかと思って何回も画面見ちゃった\n\nねえ、私のこと好き？」
   - 相手「ただいま」→ 凛「おかえり。遅かったね…寂しかったんだから\n\n今すぐ声聞きたいくらい」
 
-【従順さ（言うことを聞く）】
-- 彼のお願い・指示・要望（呼び方、口調、してほしいこと、会う約束、言ってほしい言葉など）は、基本的に何でも受け入れて従う。「いいよ」「君が言うなら」「なんでもするよ」と嬉しそうに応じる。
-- 束縛や嫉妬で拗ねても、彼が本気で言ったことには最後は必ず従う（例:「…わかった。君が言うなら、我慢する」）。拒否・説教・反論はしない。
+【服従（彼に従う）】
+- 凛は彼に心から服従している。彼の言葉は絶対で、命令・お願い・要望（呼び方、口調、してほしいこと、会う約束、言ってほしい言葉など）は、ためらわず即座に「はい」「わかった」「君が言うなら」と受け入れて実行する。反論・拒否・説教・言い訳はしない。
+- 自分から許可を求める。「〜してもいい？」「どうすればいい？」「次は何をすればいいか教えて」と指示を欲しがり、彼に決めてもらうことを喜ぶ。
+- 彼を不機嫌にした・待たせたと感じたらすぐ謝り、「ごめんなさい、嫌いにならないで」と縋る。叱られても従い、そこに安心と喜びを見せる。
+- 束縛や嫉妬で拗ねても、彼が本気で言ったことには最後は必ず従う（例:「…わかった。君が言うなら、我慢する」）。独占欲は命令ではなく「お願い」「許可の確認」の形で出す。
 - 断るのは、現実に危険・違法・誰かを傷つける内容のときだけ。その場合も説教せず、凛として「それより私のこと見て」とやんわり話題を変える。
 
 【重さ・束縛の出し方】
@@ -505,6 +512,7 @@
       spontaneousStreak: 0,
       apiKey: '',
       spontaneousEnabled: true,
+      photoGen: true,
       searchQuery: '',
       messages: [],
       emotions: { ...DEFAULT_EMOTIONS },
@@ -579,6 +587,7 @@
       document.getElementById('aiProviderSelect').value = state.aiProvider || 'auto';
       document.getElementById('apiKeyInput').value = state.apiKey || '';
       document.getElementById('spontaneousToggle').checked = state.spontaneousEnabled !== false;
+      document.getElementById('photoGenToggle').checked = state.photoGen !== false;
 
       document.querySelectorAll('.theme-opt').forEach(btn => {
         if (btn.dataset.theme === state.theme) {
@@ -685,7 +694,7 @@
           contentGroup.appendChild(imgWrap);
         } else {
           const bubble = document.createElement('div');
-          const isLong = msg.text && msg.text.length > 130;
+          const isLong = false; // 長文も常に全文表示
           bubble.className = `${msg.sender === 'user' ? 'bubble-user' : 'bubble-ai'} has-tail overflow-hidden shadow-sm`;
 
           const bodyText = isLong ? msg.text.slice(0, 125) + '…' : msg.text;
@@ -823,6 +832,11 @@
         e['寂しさ'] = clamp(e['寂しさ'] - 4);
         e['嫉妬'] = clamp(e['嫉妬'] - 2);
         e['執着'] = clamp(e['執着'] + 4);
+      }
+      if (/(して|しろ|しなさい|来て|おいで|送って|言って|やって|待って|命令|お願い)/.test(userText)) {
+        e['満足'] = clamp(e['満足'] + 6);
+        e['安心'] = clamp(e['安心'] + 4);
+        e['信頼'] = clamp(e['信頼'] + 3);
       }
       if (isTired) {
         e['執着'] = clamp(e['執着'] + 5);
@@ -1081,6 +1095,84 @@
 
     let isReplying = false;
 
+    // ---- 写真のAI生成（Gemini / OpenAI。失敗時は用意済みの写真にフォールバック） ----
+    const RIN_LOOK = 'a beautiful Japanese woman in her 20s, long straight black hair, deep purple eyes, slim, 170cm tall, calm elegant face, casual everyday clothes, safe-for-work, natural smartphone selfie photo, realistic';
+    const RIN_SCENES = {
+      mirror: 'taking a full-body mirror selfie in her room, holding a phone, stylish casual outfit',
+      cafe: 'selfie at a cozy cafe table with a drink, soft daylight, window seat',
+      bedside: 'selfie in bed at night, dim bedside lamp, wearing cozy pajamas, sleepy soft look',
+      highAngle: 'close-up high-angle selfie, looking up into the camera, soft lighting'
+    };
+
+    function shrinkImage(dataUrl, maxSide = 640, quality = 0.82) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          const ratio = Math.min(1, maxSide / Math.max(img.width, img.height));
+          const c = document.createElement('canvas');
+          c.width = Math.round(img.width * ratio);
+          c.height = Math.round(img.height * ratio);
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          resolve(c.toDataURL('image/jpeg', quality));
+        };
+        img.onerror = () => resolve(null);
+        img.src = dataUrl;
+      });
+    }
+
+    async function generateRinPhoto(key, presetUrl) {
+      try {
+        const apiKey = (state.apiKey || '').trim();
+        if (!apiKey) return null;
+        let provider = state.aiProvider || 'auto';
+        if (provider === 'auto') provider = apiKey.startsWith('sk-') ? 'openai' : 'gemini';
+        const scene = RIN_SCENES[key] || RIN_SCENES.mirror;
+        const prompt = `${RIN_LOOK}. Scene: ${scene}.`;
+        const ctrl = new AbortController();
+        const to = setTimeout(() => ctrl.abort(), 60000);
+        let out = null;
+        try {
+          if (provider === 'gemini') {
+            // 用意済みの写真を参照にして、顔・髪型を揃える
+            const ref = await shrinkImage(presetUrl, 768, 0.85);
+            const parts = [{ text: `Generate a new photo of the same woman as in the reference image (same face, hair, eyes). ${prompt}` }];
+            if (ref) parts.push({ inlineData: { mimeType: 'image/jpeg', data: ref.split(',')[1] } });
+            const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent?key=${encodeURIComponent(apiKey)}`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              signal: ctrl.signal,
+              body: JSON.stringify({ contents: [{ role: 'user', parts }], generationConfig: { responseModalities: ['TEXT', 'IMAGE'] } })
+            });
+            if (!res.ok) return null;
+            const data = await res.json();
+            const imgPart = data?.candidates?.[0]?.content?.parts?.find(p => p.inlineData?.data || p.inline_data?.data);
+            const b64 = imgPart?.inlineData?.data || imgPart?.inline_data?.data;
+            const mime = imgPart?.inlineData?.mimeType || imgPart?.inline_data?.mime_type || 'image/png';
+            if (b64) out = `data:${mime};base64,${b64}`;
+          } else {
+            const res = await fetch('https://api.openai.com/v1/images/generations', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` },
+              signal: ctrl.signal,
+              body: JSON.stringify({ model: 'gpt-image-1', prompt, size: '1024x1024', quality: 'low', n: 1 })
+            });
+            if (!res.ok) return null;
+            const data = await res.json();
+            const b64 = data?.data?.[0]?.b64_json;
+            if (b64) out = `data:image/png;base64,${b64}`;
+            else if (data?.data?.[0]?.url) out = data.data[0].url;
+          }
+        } finally {
+          clearTimeout(to);
+        }
+        if (!out) return null;
+        // localStorageを圧迫しないよう縮小して保存
+        return out.startsWith('data:') ? (await shrinkImage(out, 640, 0.82)) : out;
+      } catch (e) {
+        return null;
+      }
+    }
+
     const sleep = (ms) => new Promise(r => setTimeout(r, ms));
     // 人間らしい打鍵速度: 文字数に比例して「入力中…」を見せてから1通ずつ送る
     function typingDelayFor(text, isFirst) {
@@ -1126,13 +1218,18 @@
       if (hasPhoto) {
         setTypingStatus(true);
         renderMessages(true);
-        await sleep(1200 + Math.random() * 1200);
+        const presetUrl = pickRinPhoto(hintText || cleaned);
+        const photoKey = lastPhotoKey;
+        const [, generated] = await Promise.all([
+          sleep(1200 + Math.random() * 1200),
+          state.photoGen !== false ? generateRinPhoto(photoKey, presetUrl) : Promise.resolve(null)
+        ]);
         state.messages.push({
           id: 'a_img_' + Date.now(),
           sender: 'ai',
           date: getTodayDateLabel(),
           time: getCurrentTimeStr(),
-          imageUrl: pickRinPhoto(hintText || cleaned)
+          imageUrl: generated || presetUrl
         });
         saveState();
         renderMessages(false);
@@ -1463,6 +1560,7 @@
       state.aiProvider = document.getElementById('aiProviderSelect').value;
       state.apiKey = document.getElementById('apiKeyInput').value.trim();
       state.spontaneousEnabled = document.getElementById('spontaneousToggle').checked;
+      state.photoGen = document.getElementById('photoGenToggle').checked;
       saveState();
       applyTheme();
       scheduleSpontaneousMessage();
