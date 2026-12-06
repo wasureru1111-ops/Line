@@ -445,7 +445,7 @@
     </div>
 
     <!-- Toast Notification -->
-    <div id="toast" class="hidden absolute top-14 left-1/2 -translate-x-1/2 px-3.5 py-1.5 rounded-full text-xs font-medium shadow-lg z-50 bg-white text-black whitespace-nowrap"></div>
+    <div id="toast" class="hidden absolute top-14 left-1/2 -translate-x-1/2 px-3.5 py-1.5 rounded-2xl text-xs font-medium shadow-lg z-50 bg-white text-black text-center" style="max-width:92%;"></div>
   </div>
 
   <script>
@@ -616,7 +616,7 @@
       toast.textContent = msg;
       toast.classList.remove('hidden');
       clearTimeout(toast._timer);
-      toast._timer = setTimeout(() => toast.classList.add('hidden'), 2200);
+      toast._timer = setTimeout(() => toast.classList.add('hidden'), msg.length > 30 ? 6000 : 2200);
     }
 
     function applyTheme() {
@@ -680,19 +680,17 @@
       stopPhotoJob(false);
       const job = { start: Date.now(), est: photoEstMs(), timer: null };
       photoJob = job;
-      const prog = document.getElementById('photoProg');
-      const bar = document.getElementById('photoProgBar');
       const tick = () => {
         const el = Date.now() - job.start;
         const left = Math.ceil((job.est - el) / 1000);
-        onlineStatusText.textContent = left > 0 ? `📷 撮影中 あと約${left}秒` : '📷 もうすぐ…';
-        bar.style.width = Math.min(95, Math.round(el / job.est * 100)) + '%';
+        const t = document.getElementById('photoPrepText');
+        const b = document.getElementById('photoPrepBar');
+        if (t) t.textContent = left > 0 ? `写真を準備中… あと約${left}秒` : 'もうすぐ届くよ…';
+        if (b) b.style.width = Math.min(95, Math.round(el / job.est * 100)) + '%';
       };
-      onlineDot.classList.remove('bg-[#06c755]');
-      onlineDot.classList.add('bg-purple-400');
-      prog.classList.remove('hidden');
-      tick();
+      job.tick = tick;
       job.timer = setInterval(tick, 500);
+      renderMessages(true);
     }
     function stopPhotoJob(ok) {
       if (!photoJob) return;
@@ -701,13 +699,11 @@
         try { localStorage.setItem('rin_photo_ms', String(Math.round(photoEstMs() * 0.5 + (Date.now() - photoJob.start) * 0.5))); } catch (e) {}
       }
       photoJob = null;
-      document.getElementById('photoProg').classList.add('hidden');
-      document.getElementById('photoProgBar').style.width = '0%';
       if (!isReplying) setTypingStatus(false);
+      renderMessages(isReplying);
     }
 
     function setTypingStatus(isTyping) {
-      if (photoJob) return;
       if (isTyping) {
         onlineStatusText.textContent = '入力中…';
         onlineDot.classList.remove('bg-[#06c755]');
@@ -839,6 +835,19 @@
           </div>
         `;
         chatContainer.appendChild(typingRow);
+      }
+
+      if (photoJob) {
+        const prepRow = document.createElement('div');
+        prepRow.className = 'flex items-start gap-2 fade-in';
+        prepRow.innerHTML = `
+          <div class="w-8 h-8 shrink-0"></div>
+          <div class="bubble-ai px-3 py-2.5" style="min-width:150px;">
+            <div class="flex items-center gap-1.5 text-[12px]"><span>📷</span><span id="photoPrepText"></span></div>
+            <div class="mt-1.5 rounded-full overflow-hidden" style="height:3px;background:rgba(255,255,255,.18);"><div id="photoPrepBar" style="height:100%;width:0%;background:#a78bfa;transition:width .5s linear;"></div></div>
+          </div>`;
+        chatContainer.appendChild(prepRow);
+        if (photoJob.tick) photoJob.tick();
       }
 
       if (state.searchQuery) {
@@ -1253,6 +1262,8 @@
         if (!res.ok) {
           const err = new Error(`${res.status} ${data?.error?.message || ''}`.trim().slice(0, 120));
           err.fatal = (res.status === 401 || res.status === 403 || res.status === 429);
+          if (res.status === 429) err.message = '画像生成の利用枠を超えています（無料枠では画像生成不可）。Google AI Studioで課金を有効にするか、OpenAIのキーに切り替えてください';
+          else if (res.status === 401 || res.status === 403) err.message = 'APIキーが無効か、画像生成の権限がありません';
           throw err;
         }
         return data;
