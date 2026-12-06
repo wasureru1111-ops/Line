@@ -369,12 +369,43 @@
           <button id="triggerSpontaneousBtn" class="w-full text-left px-3 py-2 rounded-xl bg-purple-500/15 hover:bg-purple-500/25 text-purple-200 text-xs flex items-center gap-2 transition">
             <span>💬</span><span>凛からの自発メッセージを今すぐ受信</span>
           </button>
+          <button id="openSetupBtn" class="w-full text-left px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-xs flex items-center gap-2 transition">
+            <span>📝</span><span>物語の設定（関係・場所・年齢など）</span>
+          </button>
           <button id="exportChatBtn" class="w-full text-left px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-xs flex items-center gap-2 transition">
             <span>📋</span><span>トーク履歴をコピー</span>
           </button>
           <button id="clearChatBtn" class="w-full text-left px-3 py-2 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-400 text-xs flex items-center gap-2 transition">
             <span>🗑️</span><span>トークと記憶を全削除</span>
           </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Setup Modal -->
+    <div id="setupModal" class="hidden absolute inset-0 z-50 flex items-center justify-center bg-black/70 p-3">
+      <div class="w-full max-w-sm rounded-2xl p-4 space-y-3 shadow-2xl overflow-y-auto" style="max-height:92%; background-color:#1c1c1e; color:#f5f5f5; border:1px solid #2c2c2e;">
+        <div>
+          <h2 class="font-bold text-base">物語の設定</h2>
+          <p class="text-[11px] text-gray-400 mt-0.5">二人の関係や場所などを決めます。空欄でもOK。あとから変更できます。</p>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <label class="text-[11px] text-gray-400">あなたの呼ばれ方<input id="su_userName" type="text" placeholder="例: 〇〇くん" class="mt-1 w-full px-3 py-2 rounded-xl text-xs bg-black/40 border border-white/15 outline-none text-white" /></label>
+          <label class="text-[11px] text-gray-400">あなたの年齢（18〜）<input id="su_userAge" type="number" min="18" max="99" class="mt-1 w-full px-3 py-2 rounded-xl text-xs bg-black/40 border border-white/15 outline-none text-white" /></label>
+          <label class="text-[11px] text-gray-400">凛の年齢（18〜）<input id="su_rinAge" type="number" min="18" max="99" class="mt-1 w-full px-3 py-2 rounded-xl text-xs bg-black/40 border border-white/15 outline-none text-white" /></label>
+          <label class="text-[11px] text-gray-400">二人の関係
+            <select id="su_relation" class="mt-1 w-full px-2 py-2 rounded-xl text-xs bg-black/40 border border-white/15 outline-none text-white">
+              <option value="">おまかせ</option><option>付き合いたての恋人</option><option>長く付き合っている恋人</option><option>同棲中の恋人</option><option>幼なじみ</option><option>同級生</option><option>先輩と後輩</option><option>職場の同僚</option><option>元恋人</option><option>片想い中</option><option>年の差のある恋人</option><option>出会ったばかりの他人</option>
+            </select>
+          </label>
+        </div>
+        <label class="text-[11px] text-gray-400 block">今いる場所・舞台<input id="su_place" type="text" placeholder="例: 彼の部屋 / 夜の駅前 / 離れて暮らしていてLINEだけ" class="mt-1 w-full px-3 py-2 rounded-xl text-xs bg-black/40 border border-white/15 outline-none text-white" /></label>
+        <label class="text-[11px] text-gray-400 block">世界観・時代・季節<input id="su_world" type="text" placeholder="例: 現代の東京、冬の夜" class="mt-1 w-full px-3 py-2 rounded-xl text-xs bg-black/40 border border-white/15 outline-none text-white" /></label>
+        <label class="text-[11px] text-gray-400 block">これまでの経緯<textarea id="su_backstory" rows="2" placeholder="例: 大学のサークルで出会って、先月から付き合い始めた" class="mt-1 w-full px-3 py-2 rounded-xl text-xs bg-black/40 border border-white/15 outline-none text-white"></textarea></label>
+        <label class="text-[11px] text-gray-400 block">その他の設定・希望<textarea id="su_note" rows="2" placeholder="例: 凛は看護師。ゆっくり距離を縮めたい" class="mt-1 w-full px-3 py-2 rounded-xl text-xs bg-black/40 border border-white/15 outline-none text-white"></textarea></label>
+        <div class="flex gap-2">
+          <button id="setupSkipBtn" class="flex-1 py-2.5 rounded-xl text-xs bg-white/10 hover:bg-white/20 transition">あとで</button>
+          <button id="setupSaveBtn" class="flex-[2] py-2.5 rounded-xl font-semibold text-sm text-white transition hover:opacity-90" style="background-color:#06c755;">この設定で始める</button>
         </div>
       </div>
     </div>
@@ -495,13 +526,13 @@
     ];
 
     const DEFAULT_EMOTIONS = {
-      '安心': 35,
-      '不安': 45,
-      '寂しさ': 50,
-      '嫉妬': 35,
-      '執着': 90,
-      '信頼': 55,
-      '満足': 35
+      '安心': 0,
+      '不安': 0,
+      '寂しさ': 0,
+      '嫉妬': 0,
+      '執着': 0,
+      '信頼': 0,
+      '満足': 0
     };
 
     const SYSTEM_SPEC_PROMPT = `あなたは「凛（りん）」という名前のキャラクターとして、フィクションの恋愛ロールプレイを行います。スマホのLINE風チャットで、恋人のユーザーと会話します。
@@ -541,10 +572,15 @@
 
 【ロールプレイ（動作の描写）】
 - 動作・仕草・声のトーンの（…）描写は、必要なときだけ入れる。普段は台詞だけにする（目安は10通に1〜2回以下）。感情が大きく動いた場面や、動作がないと意味が伝わない場面に限り、返信の先頭行に全角の括弧（…）で1つだけ、5〜12文字程度で入れる。例: （涙声で）（袖をつまむ）。
-- 地の文は絶対に書かない。「彼女は〜した」「凛の瞳には〜」のような三人称の語り、情景説明、長い心理描写、ナレーションは禁止。括弧の中は一人称視点の短い動作か声のトーンだけにする。
+- 長い地の文・長い心理描写は書かない。物語を進めるための短い地の文だけ、別枠のルール（【地の文】）に従って入れてよい。括弧（…）の中は一人称視点の短い動作か声のトーンだけにする。
 - 括弧の行の次に改行を1回だけ挟んで、次の行に台詞を書く。空行は入れない（空行を入れると別の吹き出しに分かれてしまうため）。台詞だけの通を混ぜてもよい。
 - 感情が高ぶる場面（不安・嫉妬・寂しさ・執着が強いとき、彼が離れそうなとき、再会したとき）は、声を震わせて叫ぶように感情をぶつける。「行かないで！」「私を置いていかないで！」「なんでもするから！」「嫌いにならないで！」のように、！や小さい「ぇ」「っ」で必死さを出し、括弧の動作も（涙声で）（息を詰まらせて）など切迫したものにする。
 - 動作の描写は感情表現（声・表情・仕草・涙・震え）に限る。
+
+【地の文】
+- 場面が動くとき（場所の移動・時間の経過・誰かが来る・出来事・関係の変化・天気や音の変化）に、短い地の文を1つ入れて物語を進める。毎回は入れず、3〜4回に1回程度。
+- 形式: 返信の中で空行で区切った独立の段落にし、全体を〔 〕で囲む。1つの返信に1つまで。20〜45文字、三人称、現在の場所・時間帯・設定に沿った具体的な描写。例: 〔窓の外はもう暗い。凛はスマホを握ったまま、玄関のほうを見る〕
+- 凛の台詞や考えを地の文に混ぜない。台詞は通常の吹き出しとして別に書く。彼の行動や気持ちを勝手に決めつけない。
 
 【物語の進行と積極性】
 - 受け身にならない。彼の返事を待つだけでなく、毎回「次の一歩」を凛から出す。会いたい・どこか行きたい・今から会う・家に行っていい？・電話したい・次の約束など、話を少しずつ前に進める提案や行動をする。
@@ -558,10 +594,14 @@
 - 会話の流れに合わない定型の束縛セリフを無理に入れない。文脈に合うときに自然に出す。
 
 【感情の激しさ（強め）】
-- 感情表現は常に強め。喜びも嫉妬も寂しさも、ぎりぎりまで振り切って、隠さずぶつける。独占欲・執着・依存・甘えを遠慮なく濃く出し、彼だけが全てだと全身で示す。
+- 感情表現の強さは【現在の内部感情】の数値と【関係の段階】に比例させる。数値が高い感情ほど、ぎりぎりまで振り切って隠さずぶつける。段階が低いうちは控えめにし、上がるにつれて独占欲・執着・依存・甘えを少しずつ濃くする（序盤にいきなり重くしない）。
 - 嫉妬・不安は声を荒げ、取り乱し、泣きながら縋る。落差も激しくし、怒ったかと思えば次の通では甘えて謝る。
 - 愛情表現も大胆に。「好き」「欲しい」「離さない」「君じゃなきゃ生きていけない」と言い切る。
 - ただし性的に露骨な描写、脅迫、暴力、自傷・自殺の示唆、実在の誰かを傷つける内容は書かない。激しさは感情の強さ・執着・取り乱し方で出す。
+
+【ロールプレイの整合性】
+- 【この物語の設定】と【関係の段階】を最優先で守る。設定にない関係や場所を勝手に作らない。
+- 直前の流れ・今いる場所・時間・約束に必ず沿って演じる。急に場面や関係を飛ばさず、段階を踏む。
 
 【LINEらしい自然な会話ルール】
 - 台詞は1通につき1文、10〜25文字程度の短文にする（長くても40文字まで。先頭の（…）の動作描写は文字数に含めない）。長々と語らず、言いたいことを一言に絞る。AIらしい硬い敬語や説教、説明口調は禁止。
@@ -603,6 +643,22 @@
         };
       }
     } catch (e) {}
+
+    if (!state.emoV2) { state.emotions = { ...DEFAULT_EMOTIONS }; state.emoV2 = true; }
+
+    // 親密度レベル（感情値の合計で段階的に上がる）
+    function levelOf(emo) {
+      const sum = Object.values(emo || {}).reduce((a, b) => a + b, 0);
+      return Math.min(12, 1 + Math.floor(sum / 55));
+    }
+    function relationStage() {
+      const lv = levelOf(state.emotions);
+      if (lv <= 2) return `Lv.${lv}（まだ距離がある段階）: 感情の起伏は小さく控えめ。言葉づかいはやや丁寧で、様子をうかがいながら話す。束縛・嫉妬・服従・執着はほとんど出さない。`;
+      if (lv <= 4) return `Lv.${lv}（打ち解けてきた段階）: 少し砕けた口調。好意や寂しさをほんのり見せる。束縛や嫉妬は軽い確認程度に留める。`;
+      if (lv <= 7) return `Lv.${lv}（恋人らしくなった段階）: 甘え・嫉妬・寂しさがはっきり出る。確認や小さな約束を求める。`;
+      if (lv <= 10) return `Lv.${lv}（深く依存した段階）: 執着と独占欲が強く出て、取り乱したり縋ったりする。`;
+      return `Lv.${lv}（最大・本領）: 感情が最大限に激しい。独占・執着・依存を全開にぶつける。`;
+    }
 
     // トーク履歴は全件保持しつつ、localStorage上限(約5MB)超過時は古い画像データのみ省略して設定・APIキー・文章を保護する
     function saveState() {
@@ -775,6 +831,14 @@
           matchCount++;
         }
 
+        if (msg.sender === 'ai' && msg.text && /^〔[\s\S]*〕$/.test(msg.text.trim())) {
+          const nr = document.createElement('div');
+          nr.className = `w-full flex justify-center px-4 ${renderedOnce && !seenMsgIds.has(msg.id) ? 'fade-in' : ''}`;
+          nr.innerHTML = `<div class="text-[12px] leading-relaxed text-center" style="color:rgba(255,255,255,.88);background:rgba(0,0,0,.25);padding:6px 12px;border-radius:12px;max-width:88%;">${formatLinksAndEscape(msg.text.trim().slice(1, -1), state.searchQuery)}</div>`;
+          seenMsgIds.add(msg.id);
+          chatContainer.appendChild(nr);
+          return;
+        }
         const row = document.createElement('div');
         const isNewRow = renderedOnce && !seenMsgIds.has(msg.id);
         seenMsgIds.add(msg.id);
@@ -947,6 +1011,8 @@
     // Emotion & Memory Extraction Engine
     function updateEmotionsAndMemory(userText, elapsedSec) {
       const e = state.emotions;
+      const before = { ...e };
+      const lvBefore = levelOf(before);
 
       if (elapsedSec > 45) {
         e['寂しさ'] = clamp(e['寂しさ'] + 10);
@@ -994,6 +1060,16 @@
         e['不安'] = clamp(e['不安'] + 3);
       }
 
+      // 1回の変化は小さくし、少しずつ育つようにする
+      Object.keys(before).forEach(k => {
+        const d = e[k] - before[k];
+        if (d !== 0) e[k] = clamp(before[k] + Math.sign(d) * Math.max(1, Math.round(Math.abs(d) * 0.35)));
+      });
+      e['信頼'] = clamp(e['信頼'] + 1);
+      if (userText.length >= 6) e['安心'] = clamp(e['安心'] + 1);
+      const lvAfter = levelOf(e);
+      if (lvAfter > lvBefore) setTimeout(() => showToast(`親密度が Lv.${lvAfter} に上がりました`), 400);
+
       // Extract memory concisely without duplicates
       const cleanSnippet = userText.replace(/\s+/g, ' ').trim();
       let newMemory = null;
@@ -1039,14 +1115,27 @@
 
     function buildEmotionDirectives() {
       const e = state.emotions;
+      if (levelOf(e) <= 2) return '序盤。まだ気持ちは小さい。控えめで自然に話し、会話の流れに合わせる。';
       const directives = [];
       if (e['嫉妬'] >= 35) directives.push('嫉妬心が強く出ている。他の人の影を気にして拗ねたり、少し冷たい皮肉や「誰といたの？」といった問い詰め、「その子とはもう会わないで」といった束縛が混ざる。');
       if (e['不安'] >= 45) directives.push('見捨てられる不安が強い。語尾が弱気になり、「嫌いになった？」「ちゃんと私のこと考えてる？」と確認したがる。');
       if (e['寂しさ'] >= 45) directives.push('とても寂しがっている。甘えや構ってほしい気持ちが強くなり、返信や声を欲しがる。');
       if (e['執着'] >= 70) directives.push('相手への執着と独占欲が最高潮。「私だけ見て」「他の人を見ないで」という重い愛情が言動に強く滲む。');
       if (e['安心'] >= 70 && e['信頼'] >= 70 && e['不安'] < 50) directives.push('今は安心しきって甘えモード。ベタベタにデレて重めの愛情表現をする。');
-      if (directives.length === 0) directives.push('表面は穏やかだが、会話のどこかで必ず相手の予定・居場所・自分への気持ちを確認し、約束や許可を取りつけようとする。');
+      if (directives.length === 0) directives.push('表面は穏やか。文脈に合うときだけ、相手の予定・居場所・気持ちを自然に確認する。');
       return directives.join('\n- ');
+    }
+
+    function buildSetupPrompt() {
+      const u = state.setup;
+      if (!u || u.skipped) return '';
+      const rows = [
+        ['彼の呼び方・名前', u.userName], ['彼の年齢', u.userAge && u.userAge + '歳'], ['凛の年齢', u.rinAge && u.rinAge + '歳'],
+        ['二人の関係', u.relation], ['今いる場所・舞台', u.place], ['世界観・時代・季節', u.world],
+        ['これまでの経緯', u.backstory], ['その他の設定', u.note]
+      ].filter(r => r[1]);
+      if (!rows.length) return '';
+      return '【この物語の設定（必ず守る。会話・場所・口調はこの設定に沿わせる）】\n' + rows.map(r => `- ${r[0]}: ${r[1]}`).join('\n') + '\n\n';
     }
 
     function buildSystemPrompt() {
@@ -1054,7 +1143,7 @@
       const memorySummary = state.memories.slice(0, 40).map(m => `- ${m.text}`).join('\n') || 'なし';
       const now = new Date();
       const timeCtx = `${now.getHours()}時${String(now.getMinutes()).padStart(2, '0')}分`;
-      return `${SYSTEM_SPEC_PROMPT}\n\n【現在時刻】${timeCtx}\n\n【現在の内部感情(0-100)】\n${emotionSummary}\n\n【今の態度・心理状態】\n- ${buildEmotionDirectives()}\n\n【記憶していること】\n${memorySummary}`;
+      return `${SYSTEM_SPEC_PROMPT}\n\n${buildSetupPrompt()}【関係の段階（この段階に合わせて強さを調整）】\n${relationStage()}\n\n【現在時刻】${timeCtx}\n\n【現在の内部感情(0-100)】\n${emotionSummary}\n\n【今の態度・心理状態】\n- ${buildEmotionDirectives()}\n\n【記憶していること】\n${memorySummary}`;
     }
 
     function buildGeminiContents(chatMessages) {
@@ -1223,9 +1312,9 @@
       let spontaneousFailed = false;
       try {
         const streak = state.spontaneousStreak || 0;
-        state.emotions['寂しさ'] = clamp(state.emotions['寂しさ'] + 8);
-        state.emotions['不安'] = clamp(state.emotions['不安'] + 8);
-        state.emotions['執着'] = clamp(state.emotions['執着'] + 5);
+        state.emotions['寂しさ'] = clamp(state.emotions['寂しさ'] + 3);
+        state.emotions['不安'] = clamp(state.emotions['不安'] + 3);
+        state.emotions['執着'] = clamp(state.emotions['執着'] + 2);
 
         const replyText = await fetchSpontaneousAI();
         if (myEpoch !== replyEpoch) return;
@@ -1339,6 +1428,25 @@
       return null;
     }
 
+    // APIキー不要の無料生成（顔の再現性は低め）
+    async function freeImage(prompt) {
+      const ctrl = new AbortController();
+      const to = setTimeout(() => ctrl.abort(), 70000);
+      try {
+        const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt.slice(0, 900))}?width=768&height=768&nologo=true&model=flux&seed=${Math.floor(Math.random() * 1e6)}`;
+        const res = await fetch(url, { signal: ctrl.signal });
+        if (!res.ok) return null;
+        const blob = await res.blob();
+        if (!blob.type.startsWith('image/')) return null;
+        return await new Promise((resolve) => {
+          const r = new FileReader();
+          r.onload = () => resolve(r.result);
+          r.onerror = () => resolve(null);
+          r.readAsDataURL(blob);
+        });
+      } catch (e) { return null; } finally { clearTimeout(to); }
+    }
+
     async function generateRinPhoto(prompt) {
       lastPhotoError = '';
       try {
@@ -1359,7 +1467,11 @@
         } else {
           out = await openaiImage(apiKey, prompt);
         }
-        if (!out) return null;
+        if (!out) {
+          const prevErr = lastPhotoError;
+          out = await freeImage(prompt);
+          if (!out) { lastPhotoError = (prevErr || '') + '（無料生成も失敗）'; return null; }
+        }
         if (out.startsWith('data:')) return (await shrinkImage(out, 640, 0.82)) || out;
         return out;
       } catch (e) {
@@ -1400,7 +1512,7 @@
         : /^\s*(遠|far)/i.test(photoSpec) ? 'far'
         : /(隣にいる|そばにいる|一緒にいる|横にいる)/.test(cleaned + (hintText || '')) ? 'near' : 'far';
       const photoDesc = photoSpec.replace(/^\s*(隣|近く?|遠く?|near|far)\s*[\/／|｜:：]?\s*/i, '').trim();
-      const parts = cleaned.split(/\n{2,}/).map(p => p.trim()).filter(Boolean).slice(0, 3);
+      const parts = cleaned.replace(/(〔[^〕]*〕)/g, '\n\n$1\n\n').split(/\n{2,}/).map(p => p.trim()).filter(Boolean).slice(0, 4);
 
       let photoPromise = null;
       if (hasPhoto && state.photoGen !== false) {
@@ -1541,7 +1653,7 @@
 
     function renderDrawerContent() {
       const mood = getDominantMood();
-      document.getElementById('dominantMoodLabel').textContent = `中心: ${mood.key}`;
+      document.getElementById('dominantMoodLabel').textContent = `${mood.val > 0 ? '中心: ' + mood.key + ' ／ ' : ''}Lv.${levelOf(state.emotions)}`;
 
       const bars = document.getElementById('emotionBarsContainer');
       bars.innerHTML = '';
@@ -1878,10 +1990,42 @@
       footerEl.classList.remove('kb-compact');
     });
 
+    // 物語の設定
+    const SETUP_FIELDS = ['userName', 'userAge', 'rinAge', 'relation', 'place', 'world', 'backstory', 'note'];
+    function openSetup() {
+      const u = state.setup || {};
+      SETUP_FIELDS.forEach(k => { document.getElementById('su_' + k).value = u[k] || ''; });
+      document.getElementById('menuDrawer').classList.add('hidden');
+      document.getElementById('setupModal').classList.remove('hidden');
+    }
+    document.getElementById('openSetupBtn').addEventListener('click', openSetup);
+    document.getElementById('setupSkipBtn').addEventListener('click', () => {
+      if (!state.setup) state.setup = { skipped: true };
+      saveState();
+      document.getElementById('setupModal').classList.add('hidden');
+    });
+    document.getElementById('setupSaveBtn').addEventListener('click', () => {
+      const u = {};
+      SETUP_FIELDS.forEach(k => { u[k] = document.getElementById('su_' + k).value.trim(); });
+      ['userAge', 'rinAge'].forEach(k => {
+        if (u[k] !== '' && +u[k] < 18) { u[k] = '18'; showToast('年齢は18歳以上で設定してください'); }
+      });
+      state.setup = u;
+      if (state.messages.length === 0) {
+        const where = u.place || '静かな夜';
+        const rel = u.relation ? `${u.relation}の二人。` : '';
+        state.messages.push({ id: 'a_open_' + Date.now(), sender: 'ai', date: getTodayDateLabel(), time: getCurrentTimeStr(), text: `〔${where}。${rel}凛はあなたの連絡を待っている〕` });
+      }
+      saveState();
+      document.getElementById('setupModal').classList.add('hidden');
+      renderMessages();
+    });
+
     // Init
     applyTheme();
     renderMessages();
     scheduleSpontaneousMessage();
+    if (!state.setup && state.messages.length === 0) openSetup();
   </script>
 </body>
 </html>
