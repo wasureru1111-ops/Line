@@ -426,6 +426,10 @@
             <button id="testApiBtn" type="button" class="px-3 py-1.5 rounded-lg text-[11px] font-medium bg-white/10 hover:bg-white/20 text-gray-200 transition shrink-0">接続テスト</button>
             <span id="testApiStatus" class="text-[11px] text-gray-400 truncate"></span>
           </div>
+          <div class="flex items-center justify-between gap-2">
+            <button id="testPhotoBtn" type="button" class="px-3 py-1.5 rounded-lg text-[11px] font-medium bg-white/10 hover:bg-white/20 text-gray-200 transition shrink-0">写真生成テスト</button>
+            <span id="testPhotoStatus" class="text-[11px] text-gray-400 break-all"></span>
+          </div>
           <div class="flex flex-wrap gap-x-3 gap-y-1 text-[11px]">
             <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" class="underline" style="color:#8ab4f8;">Gemini APIキーを作成</a>
             <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener" class="underline" style="color:#8ab4f8;">OpenAI APIキーを作成</a>
@@ -1653,6 +1657,23 @@
         img.src = dataUrl;
       });
     }
+
+    document.getElementById('testPhotoBtn').addEventListener('click', async () => {
+      const st = document.getElementById('testPhotoStatus');
+      const key = document.getElementById('apiKeyInput').value.trim();
+      if (key) state.apiKey = key;
+      st.className = 'text-[11px] text-gray-300 break-all';
+      st.textContent = '生成中…（最大1分ほど）';
+      const t0 = Date.now();
+      const img = await generateRinPhoto('A realistic smartphone selfie of the woman smiling, at home.');
+      if (img) {
+        st.className = 'text-[11px] text-[#06c755] break-all';
+        st.textContent = `成功（${Math.round((Date.now() - t0) / 1000)}秒）。写真は送れます`;
+      } else {
+        st.className = 'text-[11px] text-red-400 break-all';
+        st.textContent = '失敗：' + (lastPhotoError || '原因不明');
+      }
+    });
 
     document.getElementById('imageFileInput').addEventListener('change', e => {
       const file = e.target.files?.[0];
